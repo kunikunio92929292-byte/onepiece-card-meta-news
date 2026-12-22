@@ -16,10 +16,15 @@ const number = (row: Record<string,string>, key: string, line: number, fallback 
 
 export async function POST(request: NextRequest) {
   try {
+    const configuredSecret = process.env.IMPORT_API_SECRET;
+    const form = await request.formData();
+    const submittedSecret = String(form.get("import_secret") || "");
+    if (!configuredSecret || submittedSecret !== configuredSecret) {
+      return NextResponse.json({ error: "取込用パスワードが違うか、IMPORT_API_SECRETが未設定です。" }, { status: 401 });
+    }
     if (!isSupabaseServerConfigured()) {
       return NextResponse.json({ error: "Supabase未設定です。.env.local / Vercel環境変数を設定してください。" }, { status: 503 });
     }
-    const form = await request.formData();
     const file = form.get("file");
     const type = String(form.get("type") || "");
     const sourceName = String(form.get("source_name") || "").trim();
