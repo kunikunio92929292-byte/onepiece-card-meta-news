@@ -11,6 +11,7 @@ export default function ImportPage() {
   const [type,setType] = useState<"entries"|"matches">("entries");
   const [file,setFile] = useState<File|null>(null);
   const [source,setSource] = useState("");
+  const [importSecret,setImportSecret] = useState("");
   const [url,setUrl] = useState("");
   const [event,setEvent] = useState("");
   const [date,setDate] = useState(new Date().toISOString().slice(0,10));
@@ -22,7 +23,7 @@ export default function ImportPage() {
     if (!file || !source.trim() || !event.trim() || !date) { setError(true); setMessage("ファイル・大会名・大会日・出典名を入力してください。"); return; }
     setBusy(true); setMessage(""); setError(false);
     const form = new FormData();
-    form.set("file",file); form.set("type",type); form.set("source_name",source);
+    form.set("file",file); form.set("type",type); form.set("source_name",source); form.set("import_secret",importSecret);
     form.set("source_url",url); form.set("event_name",event); form.set("event_date",date); form.set("region",region);
     try {
       const response = await fetch("/api/import", { method:"POST", body:form });
@@ -47,6 +48,7 @@ export default function ImportPage() {
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <label className="text-xs text-slate-400">大会名<input value={event} onChange={e=>setEvent(e.target.value)} placeholder="例：店舗大会 / エリア大会" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300"/></label>
           <label className="text-xs text-slate-400">大会日<input type="date" value={date} onChange={e=>setDate(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300"/></label>
+          <label className="text-xs text-slate-400">取込用パスワード<input type="password" value={importSecret} onChange={e=>setImportSecret(e.target.value)} placeholder="Vercelに設定したIMPORT_API_SECRET" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300"/></label>
           <label className="text-xs text-slate-400">データ出典名<input value={source} onChange={e=>setSource(e.target.value)} placeholder="例：大会主催者提供 / Limitless" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300"/></label>
           <label className="text-xs text-slate-400">出典URL（任意）<input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300"/></label>
           <label className="text-xs text-slate-400">地域<select value={region} onChange={e=>setRegion(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b1220] px-3 py-3 text-sm text-white"><option value="JP">日本</option><option value="EN">海外（英語環境）</option><option value="OTHER">その他</option></select></label>
