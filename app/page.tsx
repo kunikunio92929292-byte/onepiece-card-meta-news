@@ -3,6 +3,7 @@
 const cards = [
   { href:"/environment", tag:"META ANALYSIS", title:"環境分析", desc:"リーダー使用率・勝率・Top8・対面相性を集計", icon:"⌁" },
   { href:"/import", tag:"DATA INGESTION", title:"大会データ取り込み", desc:"大会結果CSVと対戦ログCSVを登録", icon:"⇧" },
+  { href:"/sources", tag:"SOURCE CONTROL", title:"データソース", desc:"Limitless APIなどの接続状況を確認", icon:"◎" },
 ];
 export default function Home() {
   return <main className="min-h-screen bg-[#090d16] px-5 py-8 text-slate-100 md:px-10">
