@@ -14,7 +14,7 @@ export default function ImportPage() {
   const [importSecret,setImportSecret] = useState("");
   const [url,setUrl] = useState("");
   const [event,setEvent] = useState("");
-  const [date,setDate] = useState(new Date().toISOString().slice(0,10));
+  const [date,setDate] = useState(new Date().toLocaleDateString("sv-SE"));
   const [region,setRegion] = useState("JP");
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
