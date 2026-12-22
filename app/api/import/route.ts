@@ -76,6 +76,7 @@ export async function POST(request: NextRequest) {
       const batch = records.slice(start,start+batchSize).map(record=>({...record,import_run_id:run.id}));
       const {error} = await admin.from(table).insert(batch);
       if (error) {
+        await admin.from(table).delete().eq("import_run_id",run.id);
         await admin.from("import_runs").update({status:"failed"}).eq("id",run.id);
         throw new Error(error.message);
       }
