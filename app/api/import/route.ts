@@ -37,53 +37,53 @@ export async function POST(request: NextRequest) {
     if (!sourceName || !eventName || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
       return NextResponse.json({ error: "大会名・大会日・データ出典を入力してください。" }, { status: 400 });
     }
+    if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) return NextResponse.json({ error: "出典URLはhttp://またはhttps://で入力してください。" }, { status: 400 });
     if (file.size > 2_000_000) return NextResponse.json({ error: "CSVは2MB以下にしてください。" }, { status: 413 });
     const rows = parseCsv(await file.text());
     if (rows.length > 5000) return NextResponse.json({ error: "1回の取込上限は5,000行です。" }, { status: 400 });
-    const admin = getSupabaseAdmin();
-    const { data: run, error: runError } = await admin.from("import_runs").insert({
-      import_type: type, source_name: sourceName, source_url: sourceUrl,
-      event_name: eventName, event_date: eventDate, region, row_count: rows.length, status: "processing",
-    }).select("id").single();
-    if (runError || !run) throw new Error(runError?.message || "取込履歴を作成できませんでした。");
 
     const records = rows.map((row, index) => {
       const line = index + 2;
-      const common = {
-        import_run_id: run.id, event_name: eventName, event_date: eventDate,
-        source_name: sourceName, source_url: sourceUrl, region,
-      };
+      const common = { event_name:eventName,event_date:eventDate,source_name:sourceName,source_url:sourceUrl,region };
       if (type === "entries") return {
         ...common,
-        player_name: required(row, "player_name", line),
-        leader: required(row, "leader", line),
-        placement: number(row, "placement", line, 0) || null,
-        wins: number(row, "wins", line), losses: number(row, "losses", line), draws: number(row, "draws", line),
-        player_count: number(row, "player_count", line, 0) || null,
-        format: text(row, "format"), notes: text(row, "notes"),
+        player_name: required(row,"player_name",line),
+        leader: required(row,"leader",line),
+        placement: number(row,"placement",line,0) || null,
+        wins: number(row,"wins",line), losses:number(row,"losses",line), draws:number(row,"draws",line),
+        player_count:number(row,"player_count",line,0) || null,
+        format:text(row,"format"), notes:text(row,"notes"),
       };
-      const winner = required(row, "winner", line);
-      if (!["player1", "player2", "draw"].includes(winner)) throw new Error(`${line}行目: winnerはplayer1/player2/drawのいずれかです。`);
+      const winner = required(row,"winner",line);
+      if (!["player1","player2","draw"].includes(winner)) throw new Error(`${line}行目: winnerはplayer1/player2/drawのいずれかです。`);
       return {
         ...common,
-        round_number: number(row, "round_number", line, 0) || null,
-        player1: required(row, "player1", line),
-        player1_leader: required(row, "player1_leader", line),
-        player2: required(row, "player2", line),
-        player2_leader: required(row, "player2_leader", line),
-        winner,
+        round_number:number(row,"round_number",line,0) || null,
+        player1:required(row,"player1",line), player1_leader:required(row,"player1_leader",line),
+        player2:required(row,"player2",line), player2_leader:required(row,"player2_leader",line), winner,
       };
     });
+
+    const admin = getSupabaseAdmin();
+    const {data:run,error:runError} = await admin.from("import_runs").insert({
+      import_type:type,source_name:sourceName,source_url:sourceUrl,event_name:eventName,
+      event_date:eventDate,region,row_count:records.length,status:"processing",
+    }).select("id").single();
+    if (runError || !run) throw new Error(runError?.message || "取込履歴を作成できませんでした。");
     const table = type === "entries" ? "tournament_entries" : "tournament_matches";
-    const { error: insertError } = await admin.from(table).insert(records);
-    if (insertError) {
-      await admin.from("import_runs").update({ status: "failed" }).eq("id", run.id);
-      throw new Error(insertError.message);
+    const batchSize = 500;
+    for (let start=0; start<records.length; start+=batchSize) {
+      const batch = records.slice(start,start+batchSize).map(record=>({...record,import_run_id:run.id}));
+      const {error} = await admin.from(table).insert(batch);
+      if (error) {
+        await admin.from("import_runs").update({status:"failed"}).eq("id",run.id);
+        throw new Error(error.message);
+      }
     }
-    await admin.from("import_runs").update({ status: "completed" }).eq("id", run.id);
-    return NextResponse.json({ ok: true, imported: records.length, importRunId: run.id });
-  } catch (error) {
+    await admin.from("import_runs").update({status:"completed"}).eq("id",run.id);
+    return NextResponse.json({ok:true,imported:records.length,importRunId:run.id});
+  } catch(error) {
     const message = error instanceof Error ? error.message : "予期しないエラーが発生しました。";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({error:message},{status:400});
   }
 }
