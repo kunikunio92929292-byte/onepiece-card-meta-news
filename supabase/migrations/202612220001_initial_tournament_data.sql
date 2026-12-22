@@ -64,3 +64,9 @@ alter table public.tournament_matches enable row level security;
 
 -- No anon/public policies are created. Server-side service-role access is used by
 -- the protected ingestion route; add authenticated read policies when login is implemented.
+
+-- Prevent accidental duplicate player rows and match rows when a tournament is imported twice.
+create unique index if not exists tournament_entries_event_player_uidx
+  on public.tournament_entries(event_name,event_date,source_name,player_name);
+create unique index if not exists tournament_matches_event_match_uidx
+  on public.tournament_matches(event_name,event_date,source_name,round_number,player1,player2);
